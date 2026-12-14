@@ -3,17 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>AruLive — Aimara en Vivo</title>
+  <title>AruLive — Traductor Aimara</title>
   <style>
     :root {
       --bg: #000000;
-      --surface: rgba(28, 28, 30, 0.78);
+      --glass: rgba(28, 28, 32, 0.72);
       --border: rgba(255, 255, 255, 0.12);
       --text: #f5f5f7;
       --muted: #98989d;
       --blue: #0a84ff;
       --green: #30d158;
-      --orange: #ff9f0a;
     }
 
     * {
@@ -26,47 +25,47 @@
       margin: 0;
       min-height: 100dvh;
       background:
-        radial-gradient(circle at 20% 10%, rgba(10, 132, 255, 0.18), transparent 40%),
-        radial-gradient(circle at 80% 90%, rgba(48, 209, 88, 0.14), transparent 45%),
+        radial-gradient(circle at 15% 12%, rgba(10, 132, 255, 0.22), transparent 42%),
+        radial-gradient(circle at 85% 88%, rgba(48, 209, 88, 0.18), transparent 44%),
         var(--bg);
       color: var(--text);
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 14px 18px 28px;
+      padding: 14px 18px calc(22px + env(safe-area-inset-bottom));
     }
 
-    /* Isla Dinámica / Notificación flotante */
+    /* Isla Dinámica superior */
     .island-wrap {
       position: fixed;
-      top: 12px;
+      top: max(12px, env(safe-area-inset-top));
       left: 0;
       right: 0;
       display: flex;
       justify-content: center;
-      z-index: 100;
+      z-index: 50;
       pointer-events: none;
     }
 
     .island {
       pointer-events: auto;
-      background: #0b0b0c;
+      background: #0a0a0c;
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 999px;
-      min-width: 152px;
-      max-width: min(92vw, 390px);
       padding: 10px 16px;
+      min-width: 156px;
+      max-width: min(92vw, 390px);
       display: flex;
       align-items: center;
       gap: 10px;
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.72);
-      transition: all 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .island.expanded {
-      border-radius: 26px;
-      padding: 14px 18px;
+    .island.active {
       width: min(92vw, 390px);
+      border-radius: 26px;
+      padding: 13px 18px;
     }
 
     .dot {
@@ -77,28 +76,32 @@
       flex-shrink: 0;
     }
 
-    .island.listening .dot {
+    .island.ay-to-es .dot {
       background: var(--blue);
-      box-shadow: 0 0 0 6px rgba(10, 132, 255, 0.2);
-      animation: pulse 1.2s infinite;
+      box-shadow: 0 0 0 6px rgba(10, 132, 255, 0.22);
+      animation: pulse 1.15s infinite;
     }
 
-    .island.speaking .dot {
+    .island.es-to-ay .dot {
       background: var(--green);
-      box-shadow: 0 0 0 6px rgba(48, 209, 88, 0.2);
-      animation: pulse 1.1s infinite;
+      box-shadow: 0 0 0 6px rgba(48, 209, 88, 0.22);
+      animation: pulse 1.15s infinite;
     }
 
-    .island-text {
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.24); opacity: 0.7; }
+    }
+
+    .island-copy {
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+      min-width: 0;
     }
 
     .island-title {
       font-size: 13px;
       font-weight: 600;
-      letter-spacing: -0.01em;
     }
 
     .island-sub {
@@ -109,125 +112,183 @@
       text-overflow: ellipsis;
     }
 
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.22); opacity: 0.72; }
-    }
-
-    /* Contenido principal */
+    /* Contenedor principal */
     main {
       width: 100%;
       max-width: 420px;
-      margin-top: 76px;
+      margin-top: 68px;
+      flex: 1;
       display: flex;
       flex-direction: column;
       gap: 14px;
-      flex: 1;
     }
 
-    .brand {
-      text-align: center;
-      margin-bottom: 4px;
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
     }
 
-    .brand h1 {
+    .topbar h1 {
       margin: 0;
-      font-size: 28px;
+      font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.03em;
     }
 
-    .brand p {
-      margin: 4px 0 0;
-      font-size: 14px;
-      color: var(--muted);
+    .chip-btn {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
     }
 
-    .card {
-      background: var(--surface);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
+    /* Tarjeta central de lectura rápida */
+    .stage {
+      flex: 1;
+      background: var(--glass);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
       border: 1px solid var(--border);
-      border-radius: 26px;
-      padding: 18px;
+      border-radius: 30px;
+      padding: 24px 20px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      flex: 1;
-      min-height: 290px;
-      max-height: 56dvh;
-      overflow-y: auto;
+      justify-content: space-between;
+      gap: 20px;
     }
 
-    .bubble {
-      padding: 12px 14px;
-      border-radius: 18px;
-      max-width: 88%;
-      line-height: 1.38;
-      font-size: 15px;
-    }
-
-    .bubble.aymara {
-      align-self: flex-start;
-      background: rgba(255, 255, 255, 0.08);
-    }
-
-    .bubble.spanish {
-      align-self: flex-end;
-      background: rgba(10, 132, 255, 0.24);
-      border: 1px solid rgba(10, 132, 255, 0.35);
-    }
-
-    .meta {
-      display: block;
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 4px;
+    .lang-pill {
+      display: inline-block;
+      font-size: 12px;
       font-weight: 600;
+      color: var(--muted);
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
     }
 
-    /* Controles inferiores: 2 botones claros */
-    .dock {
+    .result-main {
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      margin: 0;
+      word-break: break-word;
+    }
+
+    .divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .result-orig {
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.38;
+      margin: 0;
+    }
+
+    .stage-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* Historial desplegable */
+    .history {
+      display: none;
+      background: rgba(20, 20, 24, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 14px;
+      max-height: 170px;
+      overflow-y: auto;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history.open {
+      display: flex;
+    }
+
+    .hist-item {
+      font-size: 13px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      padding-bottom: 8px;
+    }
+
+    .hist-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .hist-item strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .hist-item span {
+      color: var(--muted);
+    }
+
+    /* Dos botones grandes para usar con el pulgar */
+    .controls {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
-      padding-top: 4px;
     }
 
-    button {
+    .talk-btn {
       border: none;
-      border-radius: 22px;
-      padding: 18px 14px;
-      font-size: 15px;
-      font-weight: 600;
+      border-radius: 26px;
+      padding: 20px 14px;
       color: #fff;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 6px;
-      transition: transform 0.16s ease, opacity 0.2s ease;
+      transition: transform 0.15s ease, filter 0.2s ease;
     }
 
-    button:active {
+    .talk-btn:active {
       transform: scale(0.96);
     }
 
-    .btn-listen {
-      background: linear-gradient(180deg, #1a8cff, #0066dc);
-      box-shadow: 0 10px 26px rgba(10, 132, 255, 0.32);
+    .talk-btn.recording {
+      filter: brightness(1.18);
+      outline: 2px solid rgba(255, 255, 255, 0.7);
     }
 
-    .btn-reply {
-      background: linear-gradient(180deg, #34d85e, #24a846);
-      box-shadow: 0 10px 26px rgba(48, 209, 88, 0.28);
+    .btn-ay {
+      background: linear-gradient(180deg, #1b8dff, #0062d6);
+      box-shadow: 0 12px 28px rgba(10, 132, 255, 0.34);
     }
 
-    .icon {
-      font-size: 22px;
+    .btn-es {
+      background: linear-gradient(180deg, #35dc62, #21a644);
+      box-shadow: 0 12px 28px rgba(48, 209, 88, 0.28);
+    }
+
+    .btn-emoji {
+      font-size: 26px;
       line-height: 1;
+    }
+
+    .btn-label {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .btn-hint {
+      font-size: 12px;
+      opacity: 0.85;
     }
   </style>
 </head>
@@ -235,157 +296,184 @@
   <div class="island-wrap">
     <div id="island" class="island" role="status" aria-live="polite">
       <span class="dot"></span>
-      <div class="island-text">
+      <div class="island-copy">
         <span id="islandTitle" class="island-title">AruLive</span>
-        <span id="islandSub" class="island-sub">Listo para traducir</span>
+        <span id="islandSub" class="island-sub">Toca un botón para empezar</span>
       </div>
     </div>
   </div>
 
   <main>
-    <header class="brand">
+    <header class="topbar">
       <h1>AruLive</h1>
-      <p>Aimara ↔ Español en vivo</p>
+      <button id="toggleHistory" class="chip-btn" type="button">Historial</button>
     </header>
 
-    <section id="feed" class="card">
-      <div class="bubble aymara">
-        <span class="meta">Aimara detectado</span>
-        Kamisaki, ¿kunjamasktasa?
-        <span class="meta" style="margin-top:8px;">Español</span>
-        Hola, ¿cómo estás?
+    <section class="stage">
+      <div>
+        <span id="outLang" class="lang-pill">Traducción al Español</span>
+        <p id="outText" class="result-main">Hola, ¿cómo estás?</p>
+      </div>
+
+      <div>
+        <div class="divider"></div>
+        <span id="inLang" class="lang-pill" style="margin-top:14px;">Escuchado en Aimara</span>
+        <p id="inText" class="result-orig">Kamisaki, ¿kunjamasktasa?</p>
+      </div>
+
+      <div class="stage-actions">
+        <button id="repeatBtn" class="chip-btn" type="button">🔊 Escuchar de nuevo</button>
       </div>
     </section>
 
-    <footer class="dock">
-      <button id="btnListen" class="btn-listen" type="button">
-        <span class="icon">🎙️</span>
-        <span>Escuchar Aimara</span>
+    <section id="historyBox" class="history" aria-label="Historial de conversación"></section>
+
+    <footer class="controls">
+      <button id="btnAyToEs" class="talk-btn btn-ay" type="button">
+        <span class="btn-emoji">👂</span>
+        <span class="btn-label">Aimara → Español</span>
+        <span id="hintAy" class="btn-hint">Toca para escuchar</span>
       </button>
-      <button id="btnReply" class="btn-reply" type="button">
-        <span class="icon">🗣️</span>
-        <span>Responder</span>
+
+      <button id="btnEsToAy" class="talk-btn btn-es" type="button">
+        <span class="btn-emoji">🎙️</span>
+        <span class="btn-label">Español → Aimara</span>
+        <span id="hintEs" class="btn-hint">Toca para hablar</span>
       </button>
     </footer>
   </main>
 
   <script>
-    // Reemplaza por tu servidor gratuito (Cloudflare Workers / Vercel / Render)
     const API_ENDPOINT = "";
 
     const island = document.getElementById("island");
     const islandTitle = document.getElementById("islandTitle");
     const islandSub = document.getElementById("islandSub");
-    const feed = document.getElementById("feed");
-    const btnListen = document.getElementById("btnListen");
-    const btnReply = document.getElementById("btnReply");
+    const outLang = document.getElementById("outLang");
+    const outText = document.getElementById("outText");
+    const inLang = document.getElementById("inLang");
+    const inText = document.getElementById("inText");
+    const historyBox = document.getElementById("historyBox");
+    const toggleHistory = document.getElementById("toggleHistory");
+    const repeatBtn = document.getElementById("repeatBtn");
+    const btnAyToEs = document.getElementById("btnAyToEs");
+    const btnEsToAy = document.getElementById("btnEsToAy");
+    const hintAy = document.getElementById("hintAy");
+    const hintEs = document.getElementById("hintEs");
 
-    let mediaRecorder = null;
-    let audioChunks = [];
-    let currentMode = null;
+    let recorder = null;
+    let chunks = [];
+    let activeDir = null;
+    let lastSpoken = outText.textContent;
 
     function setIsland(mode, title, sub) {
       island.className = "island";
-      if (mode) island.classList.add("expanded", mode);
+      if (mode) island.classList.add("active", mode);
       islandTitle.textContent = title;
       islandSub.textContent = sub;
     }
 
-    function addBubble(kind, topLabel, topText, bottomLabel, bottomText) {
-      const div = document.createElement("div");
-      div.className = `bubble ${kind}`;
-      div.innerHTML = `
-        <span class="meta">${topLabel}</span>
-        ${topText}
-        <span class="meta" style="margin-top:8px;">${bottomLabel}</span>
-        ${bottomText}
-      `;
-      feed.appendChild(div);
-      feed.scrollTop = feed.scrollHeight;
+    function speak(text) {
+      if (!("speechSynthesis" in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "es-PE";
+      window.speechSynthesis.speak(u);
     }
 
-    async function sendAudioToBackend(audioBlob, direction) {
+    function pushHistory(translated, original) {
+      const item = document.createElement("div");
+      item.className = "hist-item";
+      const strong = document.createElement("strong");
+      strong.textContent = translated;
+      const span = document.createElement("span");
+      span.textContent = original;
+      item.append(strong, span);
+      historyBox.prepend(item);
+    }
+
+    async function translateAudio(blob, direction) {
       if (!API_ENDPOINT) {
-        // Modo demostración sin API conectada todavía
-        await new Promise((r) => setTimeout(r, 700));
-        if (direction === "ay-to-es") {
-          return {
-            source: "Waliki, jumansti?",
-            translated: "Estoy bien, ¿y tú?"
-          };
-        }
-        return {
-          source: "Yo también estoy bien, gracias.",
-          translated: "Nayax walikirakitwa, yuspajara."
-        };
+        await new Promise((r) => setTimeout(r, 550));
+        return direction === "ay-to-es"
+          ? { source: "Waliki, jumansti?", translated: "Estoy bien, ¿y tú?" }
+          : { source: "¿En qué te puedo ayudar hoy?", translated: "Kunsa jichhürunakan yanapt'irisma?" };
       }
 
-      const formData = new FormData();
-      formData.append("audio", audioBlob, "clip.webm");
-      formData.append("direction", direction);
-
-      const res = await fetch(API_ENDPOINT, { method: "POST", body: formData });
-      if (!res.ok) throw new Error("Error del servidor de traducción");
+      const form = new FormData();
+      form.append("audio", blob, "audio.webm");
+      form.append("direction", direction);
+      const res = await fetch(API_ENDPOINT, { method: "POST", body: form });
+      if (!res.ok) throw new Error("Error de red");
       return res.json();
     }
 
-    async function toggleRecording(mode) {
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        mediaRecorder.stop();
+    function resetHints() {
+      btnAyToEs.classList.remove("recording");
+      btnEsToAy.classList.remove("recording");
+      hintAy.textContent = "Toca para escuchar";
+      hintEs.textContent = "Toca para hablar";
+    }
+
+    async function handleTap(direction) {
+      if (recorder && recorder.state === "recording") {
+        recorder.stop();
         return;
       }
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        currentMode = mode;
-        audioChunks = [];
-        mediaRecorder = new MediaRecorder(stream);
+        activeDir = direction;
+        chunks = [];
+        recorder = new MediaRecorder(stream);
 
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data.size > 0) audioChunks.push(e.data);
+        recorder.ondataavailable = (e) => {
+          if (e.data.size > 0) chunks.push(e.data);
         };
 
-        mediaRecorder.onstop = async () => {
+        recorder.onstop = async () => {
           stream.getTracks().forEach((t) => t.stop());
-          const blob = new Blob(audioChunks, { type: "audio/webm" });
-          setIsland(
-            currentMode === "ay-to-es" ? "listening" : "speaking",
-            "Traduciendo...",
-            "Procesando audio en vivo"
-          );
+          resetHints();
+          const dir = activeDir;
+          const blob = new Blob(chunks, { type: "audio/webm" });
+          setIsland(dir, "Convirtiendo...", "Procesando tu audio");
 
           try {
-            const result = await sendAudioToBackend(blob, currentMode);
-            if (currentMode === "ay-to-es") {
-              addBubble("aymara", "Aimara detectado", result.source, "Español", result.translated);
-              setIsland("listening", "Traducción lista", result.translated);
-            } else {
-              addBubble("spanish", "Tu respuesta (Español)", result.source, "En Aimara", result.translated);
-              setIsland("speaking", "Respuesta en Aimara", result.translated);
-              if ("speechSynthesis" in window) {
-                const utter = new SpeechSynthesisUtterance(result.translated);
-                utter.lang = "es-PE";
-                speechSynthesis.speak(utter);
-              }
-            }
-          } catch (err) {
-            setIsland(null, "Sin conexión", "Revisa tu servidor o red");
+            const { source, translated } = await translateAudio(blob, dir);
+            const isAyToEs = dir === "ay-to-es";
+            outLang.textContent = isAyToEs ? "Traducción al Español" : "Traducción al Aimara";
+            inLang.textContent = isAyToEs ? "Escuchado en Aimara" : "Dijiste en Español";
+            outText.textContent = translated;
+            inText.textContent = source;
+            lastSpoken = translated;
+            pushHistory(translated, source);
+            setIsland(dir, isAyToEs ? "En Español" : "En Aimara", translated);
+            speak(translated);
+          } catch {
+            setIsland(null, "Sin conexión", "Revisa internet o el servidor");
           }
         };
 
-        mediaRecorder.start();
-        if (mode === "ay-to-es") {
-          setIsland("listening", "Escuchando Aimara", "Toca de nuevo para traducir");
+        recorder.start();
+        resetHints();
+        if (direction === "ay-to-es") {
+          btnAyToEs.classList.add("recording");
+          hintAy.textContent = "Toca para detener";
+          setIsland("ay-to-es", "Escuchando Aimara", "Habla cerca del micrófono");
         } else {
-          setIsland("speaking", "Habla en Español", "Toca de nuevo para responder");
+          btnEsToAy.classList.add("recording");
+          hintEs.textContent = "Toca para detener";
+          setIsland("es-to-ay", "Escuchando Español", "Habla cerca del micrófono");
         }
       } catch {
-        setIsland(null, "Micrófono bloqueado", "Permite el acceso al audio");
+        setIsland(null, "Permiso requerido", "Activa el micrófono en Chrome");
       }
     }
 
-    btnListen.addEventListener("click", () => toggleRecording("ay-to-es"));
-    btnReply.addEventListener("click", () => toggleRecording("es-to-ay"));
+    btnAyToEs.addEventListener("click", () => handleTap("ay-to-es"));
+    btnEsToAy.addEventListener("click", () => handleTap("es-to-ay"));
+    repeatBtn.addEventListener("click", () => speak(lastSpoken));
+    toggleHistory.addEventListener("click", () => historyBox.classList.toggle("open"));
   </script>
 </body>
 </html>
